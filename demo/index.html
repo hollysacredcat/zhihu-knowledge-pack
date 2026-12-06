@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知乎知识包 — 读完一篇，真的读懂了吗</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+         max-width: 780px; margin: 0 auto; padding: 16px; line-height: 1.75; color: #222;
+         background: #fafafa; }
+  h1 { font-size: 1.5em; margin: .4em 0 .2em; }
+  h2 { font-size: 1.15em; border-left: 4px solid #0066ff; padding-left: .5em; margin: 1.6em 0 .6em; }
+  h3 { font-size: 1em; margin: 1em 0 .4em; }
+  .sub { color: #666; font-size: .92em; }
+  .badge { display: inline-block; background: #e8f0fe; color: #0b57d0; border-radius: 999px;
+           padding: 1px 10px; font-size: .8em; margin-right: 6px; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+  button { background: #0066ff; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px;
+           font-size: .95em; cursor: pointer; }
+  button.secondary { background: #fff; color: #0066ff; border: 1px solid #0066ff; }
+  button:disabled { background: #ccc; cursor: default; }
+  button.opt { display: block; width: 100%; text-align: left; margin: 6px 0; background: #f3f4f6;
+               color: #222; border: 1px solid #ddd; padding: 10px 12px; }
+  button.opt:hover:not(:disabled) { border-color: #0066ff; }
+  button.opt.correct { background: #dcfce7; border-color: #16a34a; }
+  button.opt.wrong { background: #fee2e2; border-color: #dc2626; }
+  button.opt:disabled { color: #444; opacity: .85; }
+  .chip { display: inline-block; background: #eef2ff; border-radius: 6px; padding: 0 8px;
+          font-size: .82em; margin: 2px 4px 2px 0; color: #3730a3; }
+  .muted { color: #777; font-size: .86em; }
+  .error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; }
+  .ok { color: #15803d; }
+  .miss { color: #b91c1c; }
+  .point { margin: 12px 0; }
+  .point b.num { display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center;
+                 background: #0066ff; color: #fff; border-radius: 50%; font-size: .85em; margin-right: .4em; }
+  .src { font-size: .85em; color: #666; }
+  .src details { margin-top: 4px; }
+  .src summary { cursor: pointer; color: #0066ff; }
+  article p { margin: .6em 0; }
+  textarea { width: 100%; min-height: 120px; border: 1px solid #ccc; border-radius: 8px; padding: 10px;
+             font-size: .95em; line-height: 1.6; font-family: inherit; }
+  .cov { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid #e5e5e5;
+         border-radius: 8px; margin: 6px 0; background: #fff; }
+  .cov.covered { border-left: 4px solid #16a34a; }
+  .cov.missed { border-left: 4px solid #dc2626; }
+  .big { font-size: 1.6em; font-weight: bold; }
+  footer { margin-top: 2em; padding-top: 1em; border-top: 1px solid #ddd; color: #777; font-size: .85em; }
+  .hidden { display: none; }
+  @media (max-width: 560px) { body { padding: 12px; } h1 { font-size: 1.3em; } }
+</style>
+</head>
+<body>
+<h1>知乎知识包</h1>
+<p class="sub">读完一篇，真的读懂了吗？—— 从知乎知识文章一键生成学习包。</p>
+<p>
+  <span class="badge">赛道：AI × 知识与探索</span>
+  <span class="badge warn">规则提取 · 未使用大模型</span>
+</p>
+
+<h2>第一步：选一篇文章</h2>
+<p class="sub">文章来自知乎黑客松知识内容接口（免鉴权），点击任意一篇生成学习包。</p>
+<p><button id="loadList">加载文章列表</button> <span id="listStatus" class="muted"></span></p>
+<div id="listError"></div>
+<div id="articleList"></div>
+
+<section id="articleSection" class="hidden">
+  <h2>第二步：读原文</h2>
+  <div class="card">
+    <h3 id="artTitle" style="margin-top:0"></h3>
+    <p class="muted" id="artMeta"></p>
+    <p id="artIntro"></p>
+    <article id="artContent"></article>
+    <p class="muted">以上正文由知乎黑客松知识内容接口返回，作者与内容归属原作者；本工具仅做展示与学习加工，不把改写说成原创。</p>
+  </div>
+  <p><button id="genPack">一键生成学习包</button> <span class="muted">要点拆解 + 自测题 + 漏看检查</span></p>
+  <div id="artError"></div>
+</section>
+
+<section id="packSection" class="hidden">
+  <h2>第三步：学习包</h2>
+  <p class="muted">要点与题目由规则从原文段落中提取（未调用大模型）：取结论性、列举性段落的首句为要点，关键词用于出题与漏看比对。规则提取可能遗漏或选偏，请以原文为准。</p>
+
+  <h3>要点拆解</h3>
+  <div id="points"></div>
+
+  <h3>自测题</h3>
+  <div id="quiz"></div>
+  <p id="quizScore"></p>
+  <p><button id="regenQuiz" class="secondary">换一组题</button></p>
+
+  <h3>漏看检查</h3>
+  <p class="sub">把 AI 给你的总结粘贴进来，工具逐条核对：原文的每个要点，总结里提到了吗？比对只认字面关键词，同义词、换一种说法可能被判为漏看——判漏时请回到原文确认。</p>
+  <textarea id="summaryInput" placeholder="粘贴 AI 总结到这里，例如：这篇文章讲了跟老板谈加薪的方法……"></textarea>
+  <p>
+    <button id="checkCoverage">检查漏看了哪些要点</button>
+    <button id="fillExample" class="secondary">填入示例总结（只覆盖前两点）</button>
+  </p>
+  <div id="coverageResult"></div>
+</section>
+
+<footer>
+  <p>内容来源：知乎黑客松知识内容接口（knowledge/list、knowledge/{work_id}），无需登录即可访问；作者、来源与内容归属均保留在页面上。</p>
+  <p>实现说明：要点拆解、自测题与漏看检查均为前端规则实现（段落打分、关键词抽取、字面比对），不调用任何大模型，不上传你的粘贴内容，所有计算都在浏览器本地完成。</p>
+</footer>
+
+<script>
+'use strict';
+/* ============ 纯逻辑函数（不依赖 DOM，可在 Node 下单独测试） ============ */
+const API_BASE = 'https://api.zhihu.com/km-indep-home/hackathon/v2';
+const CONCLUSION_MARKERS = ['总之','所以','关键','记住','核心','最重要','说到底','归根结底','一句话','总结','换句话说','也就是说','最有力','最重要'];
+const ENUM_MARKERS = ['第一','第二','第三','第四','首先','其次','最后','一是','二是','三是','一方面'];
+const ORDINALS = ['第一','第二','第三','第四','第五','首先','其次','最后','一是','二是','三是'];
+const STOP_MULTI = ['没有','就是','还是','可以','应该','我们','你们','他们','自己','因为','所以','但是','如果','然后','其实','只有','以及','或者','坦白','大家','今天','现在','时候','这样','那样','这个','那个','这些','那些','别人','不是','进行','使用','通过','作为','关于','对于','由于','除了','另外','同时','此外','不过','然而','虽然','尽管','只要','除非','无论','不管','随着','按照','根据','也就是说','换句话说','一句话','说到底','一个','一位','一种','一次','就要','从来','这里','那里'];
+const STOP_SINGLE = ['的','了','在','和','都','也','很','你','我','他','她','它','这','那','啊','呢','吧','吗','呀','哦','嗯','之','于','以','及','其','便','则','才','既','又','再','还','更','最','是','就','会','要','中','没','时','跟','去','过','不','套','里'];
+const GENERIC = ['一点','一些','事情','问题','方法','东西','情况','可能','一定','非常','比较','特别','时候','这样','那样','这个','那个','这些','那些','大家','今天','现在','我们','你们','他们','自己','别人','不是','没有','就是','还是','可以','应该','因为','所以','但是','如果','然后','其实','只有','以及','或者'];
+/* 从一句话里抽关键词：先用停用词切分，再把过长片段拆成 2 字词，只留 2-4 字的实词 */
+function extractKeywords(sentence) {
+  var s = String(sentence || '');
+  var cut = s;
+  STOP_MULTI.slice().sort(function (a, b) { return b.length - a.length; }).forEach(function (w) {
+    cut = cut.split(w).join('|');
+  });
+  STOP_SINGLE.forEach(function (w) { cut = cut.split(w).join('|'); });
+  cut = cut.replace(/[^\u4e00-\u9fa5A-Za-z0-9.%]/g, '|');
+  var parts = cut.split('|').filter(Boolean);
+  var out = [], seen = {};
+  function add(term) {
+    if (!term || term.length < 2 || term.length > 4) return;
+    if (ORDINALS.indexOf(term) !== -1) return;
+    if (GENERIC.indexOf(term) !== -1) return;
+    if (seen[term]) return;
+    seen[term] = true;
+    out.push(term);
+  }
+  parts.forEach(function (frag) {
+    if (/^\d/.test(frag)) { add(frag.replace(/\s+/g, '')); return; }
+    if (frag.length <= 4) { add(frag); return; }
+    for (var i = 0; i < frag.length; i += 2) {
+      var chunk = frag.slice(i, i + 2);
+      if (chunk.length === 2) add(chunk);
+    }
+  });
+  if (out.length === 0) {
+    var runs = s.match(/[\u4e00-\u9fa5]{2,}/g) || [];
+    if (runs.length) out.push(runs.sort(function (a, b) { return b.length - a.length; })[0].slice(0, 4));
+  }
+  return out.slice(0, 6);
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function normalizeText(s) {
+  return String(s || '').replace(/[\s\p{P}]/gu, '');
+}
+function splitParagraphs(content) {
+  return String(content || '').split(/\n+/).map(function (t) { return t.trim(); })
+    .filter(function (t) { return t.length > 0; })
+    .map(function (text, i) { return { index: i, text: text }; });
+}
+function splitSentences(text) {
+  var m = String(text).match(/[^。！？；]+[。！？；]?/g);
+  return m ? m.map(function (s) { return s.trim(); }).filter(Boolean) : [];
+}
+function scoreParagraph(p) {
+  var t = p.text, score = 0;
+  if (t.length >= 40) score += 1;
+  if (t.length >= 100) score += 1;
+  var hits = 0;
+  CONCLUSION_MARKERS.forEach(function (mk) { if (t.indexOf(mk) !== -1) hits++; });
+  ENUM_MARKERS.forEach(function (mk) { if (t.indexOf(mk) !== -1) hits++; });
+  score += Math.min(hits, 2) * 1.5;
+  if (/\d+(\.\d+)?\s*%/.test(t) || /\d+\s*个步骤/.test(t) || /\d+\s*类/.test(t)) score += 1.5;
+  if (/[？?]$/.test(t) || /^(难道|为什么|你会不会|你们)/.test(t)) score -= 2;
+  if (/^(大家好|今天我们来聊|大家这时候)/.test(t)) score -= 1;
+  if (t.length < 20) score -= 2;
+  return score;
+}
+function extractKeyPoints(content, maxPoints) {
+  maxPoints = maxPoints || 6;
+  var paras = splitParagraphs(content);
+  var scored = paras.map(function (p) { return { p: p, score: scoreParagraph(p) }; });
+  scored.sort(function (a, b) { return b.score - a.score; });
+  var picked = scored.filter(function (x) { return x.score > 0; }).slice(0, maxPoints);
+  if (picked.length === 0) picked = scored.slice(0, Math.min(3, scored.length));
+  picked.sort(function (a, b) { return a.p.index - b.p.index; });
+  return picked.map(function (x) {
+    var sents = splitSentences(x.p.text);
+    var best = sents[0] || x.p.text;
+    for (var i = 0; i < sents.length; i++) {
+      if (CONCLUSION_MARKERS.concat(ENUM_MARKERS).some(function (mk) { return sents[i].indexOf(mk) !== -1; })) { best = sents[i]; break; }
+    }
+    if (best.length < 12 && sents.length > 1) best = sents[0] + sents[1];
+    return {
+      text: best,
+      paraIndex: x.p.index,
+      paraText: x.p.text,
+      score: x.score,
+      keywords: extractKeywords(best)
+    };
+  });
+}
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function buildQuiz(points, content) {
+  var questions = [];
+  var allKeywords = [];
+  points.forEach(function (pt) { pt.keywords.forEach(function (k) { if (allKeywords.indexOf(k) === -1) allKeywords.push(k); }); });
+  var blanks = [];
+  points.forEach(function (pt, pi) {
+    var kw = pt.keywords.find(function (k) { return k.length >= 2 && pt.text.indexOf(k) !== -1; });
+    if (!kw) return;
+    var otherPool = [];
+    points.forEach(function (pt2, pj) {
+      if (pj === pi) return;
+      pt2.keywords.forEach(function (k) { if (otherPool.indexOf(k) === -1) otherPool.push(k); });
+    });
+    var distractors = shuffle(otherPool).slice(0, 3);
+    if (distractors.length < 3) return;
+    blanks.push({
+      type: 'blank', pointIndex: pi,
+      text: pt.text.replace(kw, '____'),
+      options: shuffle([kw].concat(distractors)),
+      answer: kw,
+      explain: '原文要点：' + pt.text
+    });
+  });
+  blanks = shuffle(blanks).slice(0, 3);
+  questions = questions.concat(blanks);
+  /* 判断题：优先用数字互换造假命题，其次用关键词互换 */
+  var tfPool = [];
+  var ORD_SWAP = { '第一': '第二', '第二': '第一', '第三': '第一', '第四': '第二' };
+  points.forEach(function (pt, pi) {
+    var ordMatch = pt.text.match(/^(第一|第二|第三|第四)/);
+    if (ordMatch && ORD_SWAP[ordMatch[1]]) {
+      tfPool.push({
+        type: 'tf', pointIndex: pi,
+        text: pt.text.replace(ordMatch[1], ORD_SWAP[ordMatch[1]]),
+        answer: '错误',
+        explain: '原文要点：' + pt.text
+      });
+    }
+    var numMatch = pt.text.match(/\d+(?:\.\d+)?\s*%/);
+    if (numMatch) {
+      var otherNums = ['10%', '90%', '50%', '30%'].filter(function (n) { return n !== numMatch[0].replace(/\s/g, ''); });
+      if (otherNums.length) {
+        tfPool.push({
+          type: 'tf', pointIndex: pi,
+          text: pt.text.replace(numMatch[0], otherNums[0]),
+          answer: '错误',
+          explain: '原文要点：' + pt.text
+        });
+      }
+    }
+    var kw = pt.keywords[0];
+    if (kw) {
+      var other = allKeywords.find(function (k) { return k !== kw && pt.text.indexOf(k) === -1; });
+      if (other) {
+        tfPool.push({
+          type: 'tf', pointIndex: pi,
+          text: pt.text.replace(kw, other),
+          answer: '错误',
+          explain: '原文要点：' + pt.text
+        });
+      }
+    }
+  });
+  var falses = shuffle(tfPool).slice(0, 2);
+  var trues = shuffle(points).slice(0, 2).map(function (pt, i) {
+    return { type: 'tf', pointIndex: points.indexOf(pt), text: pt.text, answer: '正确', explain: '原文要点：' + pt.text };
+  });
+  var tfQs = [];
+  if (falses.length) tfQs.push(falses[0]);
+  if (trues.length) tfQs.push(trues[0]);
+  if (tfQs.length < 2 && trues.length > 1) tfQs.push(trues[1]);
+  if (tfQs.length < 2 && falses.length > 1) tfQs.push(falses[1]);
+  tfQs = shuffle(tfQs);
+  questions = questions.concat(tfQs);
+  return shuffle(questions).slice(0, 5);
+}
+function checkCoverage(points, summaryText) {
+  var norm = normalizeText(summaryText);
+  var results = points.map(function (pt) {
+    var matched = pt.keywords.filter(function (k) { return norm.indexOf(normalizeText(k)) !== -1; });
+    var need = Math.max(1, Math.ceil(pt.keywords.length / 2));
+    return { point: pt, matched: matched, missed: pt.keywords.filter(function (k) { return matched.indexOf(k) === -1; }),
+             covered: matched.length >= need };
+  });
+  var coveredCount = results.filter(function (r) { return r.covered; }).length;
+  return { results: results, coveredCount: coveredCount,
+           total: points.length, percent: points.length ? Math.round(coveredCount / points.length * 100) : 0 };
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { splitParagraphs: splitParagraphs, splitSentences: splitSentences,
+    scoreParagraph: scoreParagraph, extractKeywords: extractKeywords,
+    extractKeyPoints: extractKeyPoints, buildQuiz: buildQuiz, checkCoverage: checkCoverage,
+    normalizeText: normalizeText };
+}
+
+/* ============ 页面逻辑 ============ */
+if (typeof document !== 'undefined') {
+  var state = { list: [], article: null, points: [], quiz: [], answered: 0, correct: 0 };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function showError(el, msg, retryFn) {
+    el.innerHTML = '<div class="error">' + escapeHtml(msg) + '</div>';
+    if (retryFn) {
+      var b = document.createElement('button');
+      b.textContent = '重试'; b.className = 'secondary'; b.style.marginTop = '8px';
+      b.onclick = retryFn;
+      el.appendChild(b);
+    }
+  }
+  function clearError(el) { el.innerHTML = ''; }
+
+  async function loadList() {
+    var st = $('listStatus'); st.textContent = '加载中…';
+    clearError($('listError'));
+    try {
+      var r = await fetch(API_BASE + '/knowledge/list', { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error('接口返回 HTTP ' + r.status);
+      var items = await r.json();
+      if (!Array.isArray(items) || items.length === 0) {
+        st.textContent = '';
+        showError($('listError'), '接口返回了空列表，没有可展示的文章。请稍后再试。', loadList);
+        return;
+      }
+      state.list = items;
+      st.textContent = '共 ' + items.length + ' 篇';
+      var box = $('articleList'); box.innerHTML = '';
+      items.forEach(function (it) {
+        var card = document.createElement('div');
+        card.className = 'card';
+        var h = document.createElement('h3'); h.textContent = it.title || '(无标题)'; h.style.marginTop = '0';
+        var d = document.createElement('p'); d.className = 'muted'; d.textContent = it.description || '';
+        var labels = document.createElement('p');
+        (it.labels || []).forEach(function (lb) {
+          var c = document.createElement('span'); c.className = 'chip'; c.textContent = lb; labels.appendChild(c);
+        });
+        var btn = document.createElement('button'); btn.textContent = '生成这篇的学习包';
+        btn.onclick = function () { loadArticle(it.work_id); };
+        card.appendChild(h); card.appendChild(d); card.appendChild(labels); card.appendChild(btn);
+        box.appendChild(card);
+      });
+    } catch (e) {
+      st.textContent = '';
+      showError($('listError'), '加载文章列表失败：' + e.message + '。请检查网络后重试。', loadList);
+    }
+  }
+
+  async function loadArticle(workId) {
+    clearError($('artError'));
+    $('articleSection').classList.remove('hidden');
+    $('packSection').classList.add('hidden');
+    $('artTitle').textContent = '加载中…';
+    $('artMeta').textContent = ''; $('artIntro').textContent = ''; $('artContent').innerHTML = '';
+    try {
+      var r = await fetch(API_BASE + '/knowledge/' + encodeURIComponent(workId),
+                          { headers: { 'Accept': 'application/json' } });
+      if (!r.ok) throw new Error('接口返回 HTTP ' + r.status + '（该篇文章详情拉取失败）');
+      var d = await r.json();
+      if (!d.content) throw new Error('接口返回的数据中没有正文内容。');
+      state.article = d;
+      $('artTitle').textContent = d.chapter_name || d.title || '(无标题)';
+      $('artMeta').textContent = '作者：' + (d.author_name || '未知') + '　·　来源：知乎黑客松知识内容接口' +
+        ((d.labels && d.labels.length) ? '　·　标签：' + d.labels.join('、') : '');
+      $('artIntro').textContent = d.introduction || '';
+      var art = $('artContent'); art.innerHTML = '';
+      splitParagraphs(d.content).forEach(function (p) {
+        var pe = document.createElement('p'); pe.textContent = p.text; art.appendChild(pe);
+      });
+      document.getElementById('articleSection').scrollIntoView({ behavior: 'smooth' });
+    } catch (e) {
+      showError($('artError'), '加载文章失败：' + e.message, function () { loadArticle(workId); });
+    }
+  }
+
+  function renderPoints() {
+    var box = $('points'); box.innerHTML = '';
+    state.points.forEach(function (pt, i) {
+      var div = document.createElement('div');
+      div.className = 'point';
+      var num = document.createElement('b'); num.className = 'num'; num.textContent = (i + 1);
+      var txt = document.createElement('span'); txt.textContent = pt.text;
+      div.appendChild(num); div.appendChild(txt);
+      var kwLine = document.createElement('div');
+      pt.keywords.forEach(function (k) {
+        var c = document.createElement('span'); c.className = 'chip'; c.textContent = k; kwLine.appendChild(c);
+      });
+      div.appendChild(kwLine);
+      var src = document.createElement('div'); src.className = 'src';
+      src.textContent = '来源：原文第 ' + (pt.paraIndex + 1) + ' 段';
+      var det = document.createElement('details');
+      var sum = document.createElement('summary'); sum.textContent = '查看原文段落';
+      var pp = document.createElement('p'); pp.textContent = pt.paraText;
+      det.appendChild(sum); det.appendChild(pp); src.appendChild(det);
+      div.appendChild(src);
+      box.appendChild(div);
+    });
+  }
+
+  function renderQuiz() {
+    var box = $('quiz'); box.innerHTML = '';
+    state.answered = 0; state.correct = 0;
+    $('quizScore').textContent = '';
+    state.quiz.forEach(function (q, qi) {
+      var card = document.createElement('div'); card.className = 'card';
+      var title = document.createElement('p');
+      title.innerHTML = '<b>第 ' + (qi + 1) + ' 题</b>　' +
+        (q.type === 'blank' ? '（填空）' : '（判断：下面这句话与原文一致吗？）');
+      card.appendChild(title);
+      var qt = document.createElement('p'); qt.textContent = q.text; card.appendChild(qt);
+      var opts = q.type === 'blank' ? q.options : ['正确', '错误'];
+      var feedback = document.createElement('p'); feedback.className = 'muted';
+      opts.forEach(function (opt) {
+        var b = document.createElement('button'); b.className = 'opt'; b.textContent = opt;
+        b.onclick = function () {
+          var ok = (opt === q.answer);
+          b.classList.add(ok ? 'correct' : 'wrong');
+          card.querySelectorAll('button.opt').forEach(function (x) { x.disabled = true; });
+          if (!ok) {
+            card.querySelectorAll('button.opt').forEach(function (x) {
+              if (x.textContent === q.answer) x.classList.add('correct');
+            });
+          }
+          feedback.textContent = (ok ? '答对了。' : '答错了，正确答案是「' + q.answer + '」。') + q.explain;
+          state.answered++;
+          if (ok) state.correct++;
+          if (state.answered === state.quiz.length) {
+            $('quizScore').innerHTML = '本轮答对 <b>' + state.correct + ' / ' + state.quiz.length + '</b> 题。' +
+              (state.correct === state.quiz.length ? '全部答对，说明要点都记住了。' : '答错的题对照原文再看一遍就记住了。');
+          }
+        };
+        card.appendChild(b);
+      });
+      card.appendChild(feedback);
+      box.appendChild(card);
+    });
+    if (state.quiz.length === 0) {
+      box.innerHTML = '<p class="muted">这篇文章可用的要点不足，无法出题。请换一篇文章试试。</p>';
+    }
+  }
+
+  function generatePack() {
+    if (!state.article || !state.article.content) return;
+    state.points = extractKeyPoints(state.article.content, 6);
+    if (state.points.length === 0) {
+      $('packSection').classList.remove('hidden');
+      $('points').innerHTML = '<p class="muted">未能从这篇文章中提取出要点，请换一篇文章试试。</p>';
+      $('quiz').innerHTML = '';
+      return;
+    }
+    state.quiz = buildQuiz(state.points, state.article.content);
+    $('packSection').classList.remove('hidden');
+    renderPoints();
+    renderQuiz();
+    $('coverageResult').innerHTML = '';
+    $('summaryInput').value = '';
+    document.getElementById('packSection').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function doCheckCoverage() {
+    var text = $('summaryInput').value.trim();
+    var box = $('coverageResult');
+    if (!text) { box.innerHTML = '<p class="error">请先粘贴一段 AI 总结，再点检查。</p>'; return; }
+    if (state.points.length === 0) { box.innerHTML = '<p class="muted">请先生成学习包。</p>'; return; }
+    var res = checkCoverage(state.points, text);
+    var html = '<p>覆盖率：<span class="big">' + res.percent + '%</span>（' + res.coveredCount + ' / ' + res.total + ' 个要点被提到）</p>';
+    res.results.forEach(function (r, i) {
+      html += '<div class="cov ' + (r.covered ? 'covered' : 'missed') + '"><div><b>' +
+        (r.covered ? '✓ 已提到' : '✗ 漏看了') + '</b>　要点 ' + (i + 1) + '：' + escapeHtml(r.point.text) +
+        '<br><span class="muted">命中关键词：' + (r.matched.length ? r.matched.map(escapeHtml).join('、') : '无') +
+        (r.missed.length ? '　·　未命中：' + r.missed.map(escapeHtml).join('、') : '') + '</span></div></div>';
+    });
+    html += '<p class="muted">说明：比对只认字面关键词。总结里换了一种说法、用了同义词，也可能被判为漏看——漏看不等于总结写错了，请对照原文确认；被判「已提到」也不等于理解到位，自测题才是检验。</p>';
+    box.innerHTML = html;
+  }
+
+  function fillExample() {
+    if (state.points.length === 0) return;
+    var take = state.points.slice(0, 2).map(function (pt) { return pt.text; });
+    $('summaryInput').value = '总结：' + take.join('') + '总的来说，这篇文章给了我们一些实用的建议。';
+    doCheckCoverage();
+  }
+
+  $('loadList').addEventListener('click', loadList);
+  $('genPack').addEventListener('click', generatePack);
+  $('regenQuiz').addEventListener('click', function () {
+    if (!state.article) return;
+    state.quiz = buildQuiz(state.points, state.article.content);
+    renderQuiz();
+  });
+  $('checkCoverage').addEventListener('click', doCheckCoverage);
+  $('fillExample').addEventListener('click', fillExample);
+  loadList();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知乎知识包 — 读完一篇，真的读懂了吗</title>
+<link rel="stylesheet" href="assistant.css">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+         max-width: 780px; margin: 0 auto; padding: 16px; line-height: 1.75; color: #222;
+         background: #fafafa; }
+  h1 { font-size: 1.5em; margin: .4em 0 .2em; }
+  h2 { font-size: 1.15em; border-left: 4px solid #0066ff; padding-left: .5em; margin: 1.6em 0 .6em; }
+  h3 { font-size: 1em; margin: 1em 0 .4em; }
+  .sub { color: #666; font-size: .92em; }
+  .badge { display: inline-block; background: #e8f0fe; color: #0b57d0; border-radius: 999px;
+           padding: 1px 10px; font-size: .8em; margin-right: 6px; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+  button { background: #0066ff; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px;
+           font-size: .95em; cursor: pointer; }
+  button.secondary { background: #fff; color: #0066ff; border: 1px solid #0066ff; }
+  button:disabled { background: #ccc; cursor: default; }
+  button.opt { display: block; width: 100%; text-align: left; margin: 6px 0; background: #f3f4f6;
+               color: #222; border: 1px solid #ddd; padding: 10px 12px; }
+  button.opt:hover:not(:disabled) { border-color: #0066ff; }
+  button.opt.correct { background: #dcfce7; border-color: #16a34a; }
+  button.opt.wrong { background: #fee2e2; border-color: #dc2626; }
+  button.opt:disabled { color: #444; opacity: .85; }
+  .chip { display: inline-block; background: #eef2ff; border-radius: 6px; padding: 0 8px;
+          font-size: .82em; margin: 2px 4px 2px 0; color: #3730a3; }
+  .muted { color: #777; font-size: .86em; }
+  .error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; }
+  .ok { color: #15803d; }
+  .miss { color: #b91c1c; }
+  .point { margin: 12px 0; }
+  .point b.num { display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center;
+                 background: #0066ff; color: #fff; border-radius: 50%; font-size: .85em; margin-right: .4em; }
+  .src { font-size: .85em; color: #666; }
+  .src details { margin-top: 4px; }
+  .src summary { cursor: pointer; color: #0066ff; }
+  article p { margin: .6em 0; }
+  textarea { width: 100%; min-height: 120px; border: 1px solid #ccc; border-radius: 8px; padding: 10px;
+             font-size: .95em; line-height: 1.6; font-family: inherit; }
+  .cov { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid #e5e5e5;
+         border-radius: 8px; margin: 6px 0; background: #fff; }
+  .cov.covered { border-left: 4px solid #16a34a; }
+  .cov.missed { border-left: 4px solid #dc2626; }
+  .big { font-size: 1.6em; font-weight: bold; }
+  footer { margin-top: 2em; padding-top: 1em; border-top: 1px solid #ddd; color: #777; font-size: .85em; }
+  @media (max-width: 560px) { body { padding: 12px; } h1 { font-size: 1.3em; } }
+</style>
+<script type="module" src="script.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<h1>知乎知识包</h1>
+<p class="sub">读完一篇，真的读懂了吗？—— 从知乎知识文章一键生成学习包。</p>
+<p>
+  <span class="badge">赛道：AI × 知识与探索</span>
+  <span class="badge warn">规则提取 · 未使用大模型</span>
+  <span class="badge">开放智能体网站</span>
+</p>
+
+<h2>第一步：选一篇文章</h2>
+<p class="sub">文章来自知乎黑客松知识内容接口（免鉴权），点击任意一篇生成学习包。接口不可用时自动使用本地备用文章。</p>
+<p><button id="loadList">加载文章列表</button> <span id="listStatus" class="muted"></span></p>
+<div id="listError"></div>
+<div id="articleList"></div>
+
+<section id="articleSection" hidden>
+  <h2>第二步：读原文</h2>
+  <div class="card">
+    <h3 id="artTitle" style="margin-top:0"></h3>
+    <p class="muted" id="artMeta"></p>
+    <p id="artIntro"></p>
+    <article id="artContent"></article>
+    <p class="muted">以上正文由知乎黑客松知识内容接口返回，作者与内容归属原作者；本工具仅做展示与学习加工，不把改写说成原创。</p>
+  </div>
+  <p><button id="genPack">一键生成学习包</button> <span class="muted">要点拆解 + 自测题 + 漏看检查</span></p>
+  <div id="artError"></div>
+</section>
+
+<section id="packSection" hidden>
+  <h2>第三步：学习包</h2>
+  <p class="muted">要点与题目由规则从原文段落中提取（未调用大模型）：取结论性、列举性段落的首句为要点，关键词用于出题与漏看比对。规则提取可能遗漏或选偏，请以原文为准。</p>
+
+  <h3>要点拆解</h3>
+  <div id="points"></div>
+
+  <h3>自测题</h3>
+  <div id="quiz"></div>
+  <p id="quizScore"></p>
+  <p><button id="regenQuiz" class="secondary">换一组题</button></p>
+
+  <h3>漏看检查</h3>
+  <p class="sub">把 AI 给你的总结粘贴进来，工具逐条核对：原文的每个要点，总结里提到了吗？比对只认字面关键词，同义词、换一种说法可能被判为漏看——判漏时请回到原文确认。</p>
+  <textarea id="summaryInput" placeholder="粘贴 AI 总结到这里，例如：这篇文章讲了跟老板谈加薪的方法……"></textarea>
+  <p>
+    <button id="checkCoverage">检查漏看了哪些要点</button>
+    <button id="fillExample" class="secondary">填入示例总结（只覆盖前两点）</button>
+  </p>
+  <div id="coverageResult"></div>
+</section>
+
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">问学习助手</h2>
+  <p>助手能帮你找文章、读原文、生成学习包、出自测题，还能检查你写的总结漏看了哪些要点。先在下方设置里填你自己的模型密钥。</p>
+  <p class="assistant-note">你的消息和本页的数据会发给你选的大模型服务商。你确认后才会执行无法撤销的操作。</p>
+  <p id="assistant-status" role="status">正在连接助手……如果这条消息一直不消失，说明助手没能加载，你仍然可以直接使用本页。</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+
+<footer>
+  <p id="factSource">内容来源：知乎黑客松知识内容接口（knowledge/list、knowledge/{work_id}），无需登录即可访问；作者、来源与内容归属均保留在页面上。</p>
+  <p id="factRules">实现说明：要点拆解、自测题与漏看检查均为前端规则实现（段落打分、关键词抽取、字面比对），不调用任何大模型，不上传你的粘贴内容，所有计算都在浏览器本地完成。</p>
+  <p id="factAssistant">学习助手说明：助手用你自己提供的模型密钥回答，你的消息和它从本页读到的数据会发给你选的大模型服务商；要点拆解、自测题与漏看检查本身仍在浏览器本地用规则计算。</p>
+</footer>
+</body>
+</html>

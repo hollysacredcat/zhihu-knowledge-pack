@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "study_pack"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

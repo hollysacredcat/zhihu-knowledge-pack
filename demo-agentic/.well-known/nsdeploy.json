@@ -1,0 +1,18 @@
+{
+  "exports": [
+    {
+      "aliases": [
+        "study_pack",
+        "study_pack_assistant"
+      ],
+      "front_man": "study_pack_assistant",
+      "network": "study_pack",
+      "url": "study_pack"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  },
+  "protocol": "nsdeploy-link/v1"
+}
